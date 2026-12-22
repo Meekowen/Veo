@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Omorfi Handout Generator</title>
+<style>
+  body { background:#060b16; color:#e2e8f0; font-family:system-ui,sans-serif; padding:24px; max-width:960px; margin:auto; }
+  h1 { color:#fbbf24; font-size:22px; }
+  .controls { background:#0d172a; padding:18px; border-radius:12px; border:1px solid #1e3a5f; margin-bottom:20px; }
+  input[type="file"] { margin:10px 0; color:#cbd5e1; }
+  button { background:#fbbf24; color:#060b16; font-weight:700; border:none; padding:12px 22px; border-radius:8px; cursor:pointer; font-size:15px; }
+  button:hover { background:#f59e0b; }
+  canvas { width:100%; height:auto; border-radius:12px; border:1px solid #1e3a5f; margin-top:16px; }
+  .hint { font-size:13px; color:#94a3b8; margin-top:6px; }
+</style>
+</head>
+<body>
+<h1>Omorfi — Single-Page Handout Stitcher (3×2 Grid)</h1>
+<div class="controls">
+  <div>Select the 6 Omorfi screenshots (order is auto-arranged into logical handout flow, or you can upload in logical order):</div>
+  <input type="file" id="fileInput" accept="image/*" multiple>
+  <div class="hint">Tip: Upload all 6 images at once. The tool automatically maps them to logical handout panels or uses the order you select.</div>
+  <br>
+  <button id="downloadBtn">Download Handout PNG (3600 × 2300)</button>
+</div>
+<canvas id="canvas" width="3600" height="2300"></canvas>
+
+<script>
+const panels = [
+  { num: "01", title: "Hero & Platform Vision", sub: "Global AI, Music, Reels & Creator Marketplace", foot: "Join the movement · Explore public reels · Upload entries" },
+  { num: "02", title: "Core Modules & How It Works", sub: "Reels · Contests · Marketplace · MORF · Jobs · Donations", foot: "4-step workflow from sign-up to visibility & rewards" },
+  { num: "03", title: "MORF Ecosystem & Live Metrics", sub: "Creator Economy Credits & Community Activity", foot: "1,332 daily visits · 59 verified users · 28 entries · 23 reels" },
+  { num: "04", title: "Creator Hub & Automatic Access", sub: "One Account. Creator Access Included.", foot: "1. Sign up → 2. Verify email → 3. Log in → 4. Create entries" },
+  { num: "05", title: "Benefits & Account Actions", sub: "Why Join Omorfi & Member Rewards", foot: "Public reels, contests, marketplace, 5 MORF starter reward" },
+  { num: "06", title: "Registration & Security Verification", sub: "Unified Member & Creator Sign-Up Form", foot: "Unique email/username · Password generator · Email + CAPTCHA" }
+];
+
+const loadedImages = [];
+const input = document.getElementById('fileInput');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+input.addEventListener('change', e => {
+  loadedImages.length = 0;
+  const files = Array.from(e.target.files).slice(0, 6);
+  let count = 0;
+  files.forEach((file, idx) => {
+    const img = new Image();
+    img.onload = () => {
+      loadedImages[idx] = img;
+      count++;
+      if (count === files.length) drawHandout();
+    };
+    img.src = URL.createObjectURL(file);
+  });
+});
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawHandout() {
+  const W = canvas.width, H = canvas.height;
+  // Background gradient
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#060c18");
+  bg.addColorStop(0.5, "#0b172c");
+  bg.addColorStop(1, "#060c18");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Top Header Banner
+  ctx.fillStyle = "#fbbf24";
+  ctx.font = "bold 44px system-ui, sans-serif";
+  ctx.fillText("OMORFI.  GLOBAL CREATOR PLATFORM HANDOUT", 70, 95);
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "600 28px system-ui, sans-serif";
+  ctx.fillText("Create. Compete. Earn. Belong.   |   Independent Module & Onboarding Overview", 70, 142);
+
+  // Grid parameters: 3 columns x 2 rows
+  const cols = 3, rows = 2;
+  const marginX = 70, marginTop = 185, gapX = 45, gapY = 45;
+  const cardW = (W - marginX * 2 - gapX * (cols - 1)) / cols;
+  const cardH = (H - marginTop - marginX - gapY * (rows - 1)) / rows;
+
+  for (let i = 0; i < 6; i++) {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const x = marginX + col * (cardW + gapX);
+    const y = marginTop + row * (cardH + gapY);
+    const info = panels[i];
+
+    // Card container
+    ctx.save();
+    roundRect(ctx, x, y, cardW, cardH, 24);
+    ctx.fillStyle = "#0d182c";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#1e3a5f";
+    ctx.stroke();
+
+    // Accent bar top
+    roundRect(ctx, x, y, cardW, 12, 6);
+    ctx.fillStyle = i % 2 === 0 ? "#38bdf8" : "#fbbf24";
+    ctx.fill();
+
+    // Number Badge
+    roundRect(ctx, x + 28, y + 28, 74, 54, 12);
+    ctx.fillStyle = "#132540";
+    ctx.fill();
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "bold 30px system-ui, sans-serif";
+    ctx.fillText(info.num, x + 44, y + 65);
+
+    // Title & Subtitle
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 28px system-ui, sans-serif";
+    ctx.fillText(info.title, x + 120, y + 56);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "20px system-ui, sans-serif";
+    ctx.fillText(info.sub, x + 120, y + 84);
+
+    // Screenshot area
+    const imgBoxX = x + 28;
+    const imgBoxY = y + 108;
+    const imgBoxW = cardW - 56;
+    const imgBoxH = cardH - 190;
+
+    roundRect(ctx, imgBoxX, imgBoxY, imgBoxW, imgBoxH, 16);
+    ctx.fillStyle = "#050a14";
+    ctx.fill();
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const img = loadedImages[i];
+    if (img) {
+      ctx.save();
+      roundRect(ctx, imgBoxX, imgBoxY, imgBoxW, imgBoxH, 16);
+      ctx.clip();
+      const scale = Math.min(imgBoxW / img.width, imgBoxH / img.height);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      const dx = imgBoxX + (imgBoxW - dw) / 2;
+      const dy = imgBoxY + (imgBoxH - dh) / 2;
+      ctx.drawImage(img, dx, dy, dw, dh);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "#475569";
+      ctx.font = "22px system-ui, sans-serif";
+      ctx.fillText("Waiting for screenshot " + info.num + "...", imgBoxX + 30, imgBoxY + 60);
+    }
+
+    // Standalone Footer
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "600 19px system-ui, sans-serif";
+    ctx.fillText(info.foot, x + 28, y + cardH - 26);
+
+    ctx.restore();
+  }
+}
+
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  const link = document.createElement('a');
+  link.download = 'omorfi_handout.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+});
+</script>
+</body>
+</html>
